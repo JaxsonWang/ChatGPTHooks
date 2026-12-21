@@ -1,4 +1,5 @@
 .DS_Store
+/.local-original/
 *.app/
 *.dmg
 /dist/
