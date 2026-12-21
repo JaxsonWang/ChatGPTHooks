@@ -497,7 +497,7 @@ test('安装时已经存在不可覆盖属性时，明确返回失败状态', ()
   assert.equal(scope.__CHATGPT_PROVIDER_HOOK__.clients, 0);
 });
 
-test('用当前安装包的真实能力判断函数验证 provider 放行与其他限制', async () => {
+test('用当前安装包的真实能力判断函数验证 provider 放行与其他限制', installedClient, async () => {
   const { source } = await readInstalledAsset();
   const gateMatch = matchProviderGate(source);
   assert.ok(gateMatch);
