@@ -1,3 +1,5 @@
+import { createResamplingService, installResamplingHook, mountResamplingControls } from './resampling.mjs';
+
 // 按运行中会话的主机和 provider 路由，复用原版工具禁用的文本生成服务
 export function createPredictionService({ original, managers, lifecycle, settings, textGeneration, requestConfig, getPolicy, state }) {
   const jobs = new Map();
@@ -394,3 +396,19 @@ export async function installPredictionHook(createService, loadModule = url => i
     console.error('[ChatGPTHooks] 推荐提示词适配未安装', state.error);
   }
 }
+
+export const predictionSource = `(() => {
+  if (typeof document === 'undefined') return;
+  if (typeof window !== 'undefined' && window.top && window.top !== window) return;
+  globalThis.__CHATGPT_PREPARE_RESAMPLING__ = services => {
+    const original = services.appServerManagers;
+    void (${installResamplingHook.toString()})(services, ${createResamplingService.toString()}, ${mountResamplingControls.toString()});
+    const prepared = services.appServerManagers !== original;
+    if (prepared) globalThis.__CHATGPT_RESAMPLING_HOOK__.preparedBeforeServices = true;
+    return prepared;
+  };
+  const start = () => (${installPredictionHook.toString()})(${createPredictionService.toString()}, undefined,
+    services => (${installResamplingHook.toString()})(services, ${createResamplingService.toString()}, ${mountResamplingControls.toString()}));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})()`;

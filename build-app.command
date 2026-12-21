@@ -14,10 +14,8 @@ mkdir -p "$APP/Contents/MacOS" "$CORE"
 /usr/bin/xcrun swiftc -swift-version 5 -O -target "$(uname -m)-apple-macos13.0" "$ROOT/native/Launcher.swift" -framework AppKit \
   -o "$APP/Contents/MacOS/ChatGPTHooks"
 cp "$ROOT/launcher.mjs" "$CORE/"
-cd "$ROOT"
-for file in src/**/*.mjs; do
-  mkdir -p "$CORE/${file:h}"
-  cp "$file" "$CORE/$file"
+for file in hook predictions resampling session-changes composer audit browser-runtime browser-controller; do
+  cp "$ROOT/$file.mjs" "$CORE/"
 done
 cp "$ROOT/native/Info.plist" "$APP/Contents/Info.plist"
 ICON="/Applications/ChatGPT.app/Contents/Resources/electron.icns"

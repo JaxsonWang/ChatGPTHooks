@@ -1,7 +1,6 @@
 import test from 'node:test';
-import './test/bundle.test.mjs';
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readFile, writeFile, rm, stat } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, writeFile, rm, stat, readdir } from 'node:fs/promises';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,12 +14,24 @@ const app = join(root, 'ChatGPTHooks.app');
 const log = join(homedir(), 'Library/Logs/ChatGPTHooks/launcher.log');
 
 test('原生包装包含当前钩子，检查模式可通过日志文件运行且不启动 ChatGPT', async () => {
-  const offset = await stat(log).then(info => info.size, error => {
-    if (error.code === 'ENOENT') return 0;
-    throw error;
-  });
+  const { stdout: plistJson } = await exec('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(app, 'Contents/Info.plist')]);
+  const plist = JSON.parse(plistJson);
+  assert.equal(plist.CFBundleExecutable, 'ChatGPTHooks');
+  assert.equal(plist.CFBundleName, 'ChatGPTHooks');
+  assert.equal(plist.CFBundleDisplayName, 'ChatGPTHooks');
+  assert.equal(plist.CFBundleIdentifier, 'local.jaxson.ChatGPTHooks');
+  assert.equal(plist.CFBundleIconFile, 'ChatGPTHooks.icns');
+  assert.deepEqual(await readdir(join(app, 'Contents/MacOS')), ['ChatGPTHooks']);
+  assert.ok((await stat(join(app, 'Contents/Resources', plist.CFBundleIconFile))).isFile());
+  for (const file of ['launcher.mjs', 'hook.mjs', 'predictions.mjs', 'resampling.mjs', 'session-changes.mjs', 'composer.mjs', 'audit.mjs', 'browser-runtime.mjs', 'browser-controller.mjs']) {
+    assert.equal(await readFile(join(app, 'Contents/Resources/core', file), 'utf8'),
+      await readFile(join(root, file), 'utf8'));
+  }
+  const { stderr: signInfo } = await exec('/usr/bin/codesign', ['-dv', '--verbose=2', app]);
+  assert.match(signInfo, /^Identifier=local\.jaxson\.ChatGPTHooks$/m);
+  await exec('/usr/bin/codesign', ['--verify', '--strict', app]);
   await exec(join(app, 'Contents/MacOS/ChatGPTHooks'), ['--check']);
-  assert.match((await readFile(log)).subarray(offset).toString('utf8'), /原生包装检查结束，状态 0/);
+  assert.match(await readFile(log, 'utf8'), /原生包装检查结束，状态 0/);
 });
 
 test('实际原生后台包装：关闭调试伪终端后，后台任务仍能完成', { timeout: 30_000 }, async () => {

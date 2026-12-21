@@ -1,5 +1,6 @@
-import { isSliderSource, sliderContract, isTitleSource, titleContract, isTitleWindow, isTitleFormat } from '../renderer/composer.mjs';
-import { reviewHelperKind } from '../renderer/session-changes.mjs';
+import { readFile } from 'node:fs/promises';
+import { isSliderSource, sliderContract, isTitleSource, titleContract, isTitleWindow, isTitleFormat } from './composer.mjs';
+import { reviewHelperKind } from './session-changes.mjs';
 
 const requiredInterfaces = {
   slider: '动态模型预设选择器 derived$',
@@ -95,4 +96,34 @@ export function classifyProviderRestrictions(source) {
     findings.push({ feature: '云端会话推荐服务', status: 'backend-specific', reason: 'cloudComposerPrediction' });
   }
   return findings;
+}
+
+export async function auditInstalledHooks(resourcesDir) {
+  const grouped = new Map();
+  const renderer = new Set();
+  for (const archiveName of ['app.asar', 'webview.asar']) {
+    const buffer = await readFile(`${resourcesDir}/${archiveName}`);
+    const header = JSON.parse(buffer.subarray(16, 16 + buffer.readUInt32LE(12)));
+    const base = 8 + buffer.readUInt32LE(4);
+    function walk(node, prefix = '') {
+      for (const [name, entry] of Object.entries(node.files ?? {})) {
+        const path = prefix ? `${prefix}/${name}` : name;
+        if (entry.files) { walk(entry, path); continue; }
+        if (!name.endsWith('.js') || entry.offset == null) continue;
+        const offset = base + Number(entry.offset);
+        const source = buffer.toString('utf8', offset, offset + entry.size);
+        if (archiveName === 'webview.asar') inspectRenderer(source, renderer);
+        for (const finding of classifyProviderRestrictions(source)) {
+          const key = `${finding.feature}:${finding.reason}`;
+          const group = grouped.get(key) ?? { ...finding, occurrences: 0, locations: new Set() };
+          group.occurrences += 1;
+          group.locations.add(`${archiveName}:${path}`);
+          grouped.set(key, group);
+        }
+      }
+    }
+    walk(header);
+  }
+  const findings = [...grouped.values()].map(({ locations, ...group }) => ({ ...group, locations: [...locations] }));
+  return { findings, renderer };
 }

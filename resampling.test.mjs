@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createResamplingService, installResamplingHook } from './src/renderer/resampling.mjs';
+import { createResamplingService, installResamplingHook } from './resampling.mjs';
 
 function fixture() {
   const target = { hostId: 'ssh-test', threadId: 'source-thread', turnId: 'turn-1' };

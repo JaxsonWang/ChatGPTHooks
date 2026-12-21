@@ -1,3 +1,7 @@
+import { predictionSource } from './predictions.mjs';
+import { composerSource } from './composer.mjs';
+import { sessionChangesSource } from './session-changes.mjs';
+
 // - 3683713372: 共享第一方 provider 门槛（requiresFirstPartyInference）
 // - 3902577560: 新版 Git Review 模式（恢复运行中 diff 摘要与单轮卡片，常驻入口另行挂接）
 export const HOOK_GATES = Object.freeze([
@@ -103,3 +107,5 @@ export function installProviderHook(names) {
   catch (error) { recordError(error); }
   return state;
 }
+
+export const hookSource = `(${installProviderHook.toString()})(${JSON.stringify(HOOK_GATES)});\n${predictionSource};\n${sessionChangesSource};\n${composerSource};`;
