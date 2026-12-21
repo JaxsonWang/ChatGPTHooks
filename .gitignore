@@ -1,0 +1,13 @@
+.DS_Store
+/.local-original/
+*.app/
+*.dmg
+/dist/
+*.log
+.env
+.env.*
+*.p12
+*.pfx
+*.key
+*.pem
+/.build.*/
