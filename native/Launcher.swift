@@ -52,10 +52,6 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
     private var job: RunnerJob?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let chatGPT = "/Applications/ChatGPT.app"
-        if FileManager.default.fileExists(atPath: chatGPT) {
-            NSApp.applicationIconImage = NSWorkspace.shared.icon(forFile: chatGPT)
-        }
         do {
             let next = try makeJob(checkOnly: false)
             job = next

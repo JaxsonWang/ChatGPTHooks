@@ -18,11 +18,7 @@ for file in hook predictions resampling session-changes composer audit browser-r
   cp "$ROOT/$file.mjs" "$CORE/"
 done
 cp "$ROOT/native/Info.plist" "$APP/Contents/Info.plist"
-ICON="/Applications/ChatGPT.app/Contents/Resources/electron.icns"
-if [[ -f "$ICON" && "${GITHUB_ACTIONS:-}" != true ]]; then
-  cp "$ICON" "$APP/Contents/Resources/ChatGPTHooks.icns"
-  /usr/bin/plutil -insert CFBundleIconFile -string ChatGPTHooks.icns "$APP/Contents/Info.plist"
-fi
+cp "$ROOT/native/ChatGPTHooks.icns" "$APP/Contents/Resources/ChatGPTHooks.icns"
 if [[ -n "${APP_VERSION:-}" ]]; then
   if [[ ! "$APP_VERSION" =~ '^[0-9]+[.][0-9]+[.][0-9]+$' ]]; then
     echo "APP_VERSION 必须是数字版本号，例如 1.2.3" >&2
